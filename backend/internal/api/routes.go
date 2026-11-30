@@ -76,20 +76,20 @@ func (s *Server) routes() {
 		return nil, svc.MarkRead(r.Context(), a.ID, id)
 	})
 
-	// --- catalog ---
-	s.auth("GET /api/v1/instruments", func(r *http.Request, _ service.Actor) (any, error) { return svc.Instruments(r.Context()) })
-	s.auth("GET /api/v1/teachers", func(r *http.Request, _ service.Actor) (any, error) {
+	// --- catalog (public: new students browse before signing up) ---
+	s.public("GET /api/v1/instruments", func(r *http.Request, _ service.Actor) (any, error) { return svc.Instruments(r.Context()) })
+	s.public("GET /api/v1/teachers", func(r *http.Request, _ service.Actor) (any, error) {
 		q := r.URL.Query()
 		return svc.Teachers(r.Context(), q.Get("instrument"), q.Get("style"))
 	})
-	s.auth("GET /api/v1/teachers/{id}", func(r *http.Request, _ service.Actor) (any, error) {
+	s.public("GET /api/v1/teachers/{id}", func(r *http.Request, _ service.Actor) (any, error) {
 		id, err := pathID(r, "id")
 		if err != nil {
 			return nil, err
 		}
 		return svc.Teacher(r.Context(), id)
 	})
-	s.auth("GET /api/v1/teachers/{id}/slots", func(r *http.Request, _ service.Actor) (any, error) {
+	s.public("GET /api/v1/teachers/{id}/slots", func(r *http.Request, _ service.Actor) (any, error) {
 		id, err := pathID(r, "id")
 		if err != nil {
 			return nil, err

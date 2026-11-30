@@ -88,6 +88,8 @@ type HistoryView struct {
 	Attended  int           `json:"attended"`
 	Missed    int           `json:"missed"`
 	Cancelled int           `json:"cancelled"`
+	// Makeupable lists classes that can still be made up: missed, or cancelled by the teacher, with no make-up yet.
+	Makeupable []int64 `json:"makeupable"`
 }
 
 // StudentHistory is S-History; a missed class links to "Book make-up".
@@ -107,6 +109,30 @@ func (s *Service) StudentHistory(ctx context.Context, studentID int64) (HistoryV
 			h.Missed++
 		case d.BookingCancelled:
 			h.Cancelled++
+		}
+	}
+	h.Makeupable = []int64{}
+	for _, b := range bs {
+		if b.Status != d.BookingMissed && b.Status != d.BookingCancelled {
+			continue
+		}
+		ok, err := s.makeupEligible(ctx, s.st, b)
+		if err != nil {
+			return h, err
+		}
+		if !ok {
+			continue
+		}
+		prior, err := s.st.ListBookings(ctx, store.BookingFilter{MakeupFor: b.ID})
+		if err != nil {
+			return h, err
+		}
+		taken := false
+		for _, p := range prior {
+			taken = taken || (p.Status != d.BookingDeclined && p.Status != d.BookingCancelled)
+		}
+		if !taken {
+			h.Makeupable = append(h.Makeupable, b.ID)
 		}
 	}
 	h.Sessions, err = s.viewBookings(ctx, bs)

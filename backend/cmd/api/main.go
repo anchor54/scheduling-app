@@ -25,6 +25,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	_ "time/tzdata" // studio time zone works on minimal images
 
 	"github.com/anchor54/scheduling-app/backend/internal/api"
 	"github.com/anchor54/scheduling-app/backend/internal/auth"

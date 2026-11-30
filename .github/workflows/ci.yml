@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sched
+          POSTGRES_PASSWORD: sched
+          POSTGRES_DB: sched_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sched" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Fetch the Postgres driver
+        run: go get github.com/jackc/pgx/v5@v5.7.2 && go mod tidy
+      - run: go vet ./...
+      - name: Unit tests (in-memory store)
+        run: go test -race ./...
+      - name: Same tests against Postgres
+        env:
+          TEST_DATABASE_URL: postgres://sched:sched@localhost:5432/sched_test?sslmode=disable
+        run: go test -tags pgintegration -count=1 ./internal/service/
+      - run: go build ./cmd/api
+
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test

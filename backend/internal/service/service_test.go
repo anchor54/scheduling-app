@@ -666,3 +666,21 @@ func TestTasksAndMaterialsAreScopedToTheTeachersStudents(t *testing.T) {
 		t.Fatal("task should be done")
 	}
 }
+
+func TestHistoryListsMakeupableClasses(t *testing.T) {
+	w := newWorld(t)
+	w.slots(w.meera, 1, 3)
+	aarav := w.enrolled("Aarav", "aarav@x.test", w.meera, 8)
+	bs := w.bookings(aarav, d.BookingConfirmed)
+	_, err := w.svc.CancelBooking(w.ctx, aarav, bs[1].ID) // student's own cancel: not makeupable
+	must(t, err)
+	w.clk.t = time.Date(2026, 12, 2, 17, 0, 0, 0, ist)
+	_, err = w.svc.MarkAttendance(w.ctx, w.meera, bs[0].ID, d.BookingMissed, "")
+	must(t, err)
+	w.clk.t = time.Date(2026, 12, 8, 9, 0, 0, 0, ist)
+	h, err := w.svc.StudentHistory(w.ctx, aarav)
+	must(t, err)
+	if len(h.Makeupable) != 1 || h.Makeupable[0] != bs[0].ID || h.Missed != 1 || h.Cancelled != 1 {
+		t.Fatalf("history: missed=%d cancelled=%d makeupable=%v", h.Missed, h.Cancelled, h.Makeupable)
+	}
+}

@@ -1,0 +1,1 @@
+{"user":{"id":149,"role":"student","name":"Neel Kapoor","email":"neel@studio.test","phone":"","status":"prospect","created_at":"2026-12-01T00:53:58.201205985+05:30"},"student":{"user_id":149,"instrument":"Guitar","experience":"Some self-taught chords","address":"","guardian_name":"","guardian_phone":"","guardian_email":"","monthly_budget":8,"teacher_id":null}}
