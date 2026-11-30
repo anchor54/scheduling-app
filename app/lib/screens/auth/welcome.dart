@@ -255,7 +255,7 @@ class TeacherApplicationStatus extends StatelessWidget {
               const Gap(16),
               Callout('The studio asked: ${app!.infoRequest}'),
               const Gap(12),
-              RespondToStudio(appId: app!.id, onSent: reload),
+              RespondToStudio(appId: app.id, onSent: reload),
             ],
             const Gap(24),
             OutlinedButton(

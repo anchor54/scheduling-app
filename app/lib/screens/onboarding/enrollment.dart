@@ -191,7 +191,7 @@ class EnrollmentPendingScreen extends StatelessWidget {
               const Gap(16),
               Callout('The studio needs: ${app!.infoRequest}'),
               const Gap(12),
-              RespondToStudio(appId: app!.id, onSent: reload),
+              RespondToStudio(appId: app.id, onSent: reload),
             ] else ...[
               const Gap(16),
               const Text("We'll let you know as soon as the studio approves. Your first classes will appear on your schedule.",

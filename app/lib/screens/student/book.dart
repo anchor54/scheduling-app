@@ -374,8 +374,9 @@ class DemoTeacherScreen extends StatelessWidget {
         appBar: AppBar(title: const Text('Try a teacher')),
         body: Loader<(List<TeacherCard>, Set<int>)>(
           load: () async {
-            final all = await _teachers(context.api, '/teachers');
-            final had = (await _teachers(context.api, '/student/demo-teachers')).map((t) => t.id).toSet();
+            final api = context.api;
+            final all = await _teachers(api, '/teachers');
+            final had = (await _teachers(api, '/student/demo-teachers')).map((t) => t.id).toSet();
             return (all, had);
           },
           builder: (context, data, _) => PageList(children: [

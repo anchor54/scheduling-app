@@ -39,7 +39,7 @@ class Studio {
   }
 
   static ThemeData theme() {
-    final scheme = const ColorScheme.dark(
+    const scheme = ColorScheme.dark(
       primary: cream,
       onPrimary: ink,
       secondary: lavender,
