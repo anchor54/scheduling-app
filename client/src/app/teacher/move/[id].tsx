@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { api } from '@/lib/api';
 import { first, list, longDay, shortDay, time } from '@/lib/format';
 import { useAction } from '@/lib/session';
+import { space } from '@/lib/theme';
 import type { ClassView, FreeDay } from '@/lib/types';
 import { Button, Load, Problem, Screen, T } from '@/ui';
 import { classTitle } from '@/ui/shared';
@@ -26,7 +27,7 @@ export default function Move() {
       </>
     }>
       <Load query={free}>{(days) => (
-        <View style={{ gap: 24 }}>
+        <View style={{ gap: space.section }}>
           {days.length === 0 && <T muted>You have no free times in the next few weeks. You can add hours in Availability.</T>}
           {days.map((d) => (
             <View key={d.day} style={{ gap: 12 }}>

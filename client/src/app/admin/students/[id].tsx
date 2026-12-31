@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { api } from '@/lib/api';
-import { list, money, monthName, monthOf, plainDay, shortDay, weekTime } from '@/lib/format';
+import { list, money, monthName, monthOf, shortDay, weekTime } from '@/lib/format';
 import { useAction, useMe } from '@/lib/session';
 import type { StudentDetail } from '@/lib/types';
 import { Button, Card, Load, Problem, Row, T } from '@/ui';
@@ -57,7 +57,7 @@ export default function Student() {
                 {x.invoices.length === 0 && <T muted style={{ paddingVertical: 16 }}>Nothing to pay yet.</T>}
                 {x.invoices.map((i, n) => (
                   <Row key={i.id} title={i.description} last={n === x.invoices.length - 1}
-                    detail={`${money(i.amount, me.school.currency)}, ${i.paidDay ? `paid ${plainDay(i.paidDay)}` : `due ${plainDay(i.dueDay)}`}`}>
+                    detail={`${money(i.amount, me.school.currency)}, ${i.paidDay ? `paid ${shortDay(i.paidDay).slice(4)}` : `due ${shortDay(i.dueDay).slice(4)}`}`}>
                     <Button look={i.paidDay ? 'quiet' : 'secondary'} title={i.paidDay ? 'Undo' : 'Mark as paid'} disabled={pay.busy} onPress={() => pay.run({ id: i.id, paid: !i.paidDay })} />
                   </Row>
                 ))}

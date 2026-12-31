@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { api } from '@/lib/api';
 import { creditLine, money, shortDay, time } from '@/lib/format';
 import { useAction, useMe } from '@/lib/session';
+import { space } from '@/lib/theme';
 import type { ClassView, DayTimes, Home } from '@/lib/types';
 import { Button, Load, Problem, Screen, T } from '@/ui';
 import { DayStrip, Times } from '@/ui/dates';
@@ -38,7 +39,7 @@ export default function Pick() {
     <Screen back title={title} detail={detail}
       footer={<><Problem text={go.error} /><Button title={slot ? `${verb} ${shortDay(shown)}, ${time(slot.start)}` : 'Pick a time'} disabled={!slot} busy={go.busy} onPress={() => go.run({ ...slot!, day: shown })} /></>}>
       <Load query={times}>{() => !shown ? <T muted>There are no open times in the next few weeks. Please ask the school.</T> : (
-        <View style={{ gap: 24 }}>
+        <View style={{ gap: space.xl }}>
           <DayStrip days={days!.map((d) => ({ day: d.day, free: d.teachers.length > 0 }))} day={shown} onPick={(d) => { setDay(d); setSlot(null); go.reset(); }} />
           {days!.find((d) => d.day === shown)?.teachers.map((t) => (
             <View key={t.teacher.id} style={{ gap: 12 }}>

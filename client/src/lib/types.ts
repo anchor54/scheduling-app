@@ -43,6 +43,7 @@ export type Affected = {
   key: string; weekly?: WeekTime; day?: string; start: number; students: string[]; credits: number; weekOptions?: WeekTime[]; dayOptions?: FreeDay[];
 };
 export type SavedHours = { saved: boolean; affected: Affected[]; credits: number; moved: number };
+export type DayTaught = { day: string; classes: number; minutes: number; start: number; end: number };
 export type Hours = { month: string; classes: number; minutes: number; weeks: { from: string; to: string; classes: number; minutes: number; current: boolean }[] };
 
 export type SchoolDay = { day: string; teachers: { teacher: Person; classes: ClassView[] }[] };

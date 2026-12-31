@@ -5,9 +5,9 @@ import { View } from 'react-native';
 import { api } from '@/lib/api';
 import { addMonths, count, money, monthOf, plainDay, shortDay } from '@/lib/format';
 import { useMe } from '@/lib/session';
-import { color } from '@/lib/theme';
+import { color, space } from '@/lib/theme';
 import type { ClassView, Credit, Month } from '@/lib/types';
-import { Button, Card, Load, Row, Screen, T } from '@/ui';
+import { Button, Card, Load, Row, Screen, Section, T } from '@/ui';
 import { MonthPicker } from '@/ui/dates';
 import { classTitle } from '@/ui/shared';
 
@@ -21,13 +21,13 @@ export default function MonthScreen() {
   const [month, setMonth] = useState(thisMonth);
   const q = useQuery({ queryKey: ['month', month], queryFn: () => api.get<Month>(`/month?month=${month}`), placeholderData: (old) => old });
   return (
-    <Screen>
+    <Screen refresh title={me.name} detail="This month">
       <MonthPicker month={month} onPick={setMonth} max={addMonths(thisMonth, 2)} />
       <Load query={q}>{(m) => {
         const next = m.classes.find((c) => c.status === 'booked' && !c.started);
         const unpaid = m.invoices.filter((i) => !i.paidDay);
         return (
-          <View style={{ gap: 24 }}>
+          <View style={{ gap: space.section }}>
             <View>
               {m.count.total > 0 && <T muted>{m.count.left} of {count(m.count.total, 'weekly class', 'weekly classes')} left</T>}
               {m.classes.length === 0 && <T muted>No classes this month.</T>}
@@ -47,10 +47,9 @@ export default function MonthScreen() {
               </View>
             </Card>
             {unpaid.length > 0 && (
-              <View>
-                <T v="smallStrong" muted>To pay at the school</T>
+              <Section rows label="To pay at the school">
                 {unpaid.map((i, n) => <Row key={i.id} title={i.description} detail={`Due ${plainDay(i.dueDay)}`} value={money(i.amount, me.school.currency)} last={n === unpaid.length - 1} />)}
-              </View>
+              </Section>
             )}
           </View>
         );

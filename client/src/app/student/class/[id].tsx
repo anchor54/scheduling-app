@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { api } from '@/lib/api';
 import { useAction, useMe } from '@/lib/session';
+import { space } from '@/lib/theme';
 import type { ClassView } from '@/lib/types';
-import { Button, goBack, Load, Problem, Row, Screen, Sheet, T } from '@/ui';
+import { Button, goBack, Load, Problem, Row, Screen, Section, Sheet, T } from '@/ui';
 import { classDetail, classTitle } from '@/ui/shared';
 
 const AFTER = {
@@ -29,26 +30,23 @@ export default function Class() {
     <Screen back title={c && classTitle(c)} detail={c && classDetail(c)}
       footer={open && <><Button title="Reschedule" onPress={move} /><Button look="quiet" title="Cancel class" onPress={() => setAsk(true)} /></>}>
       <Load query={q}>{(c) => (
-        <View style={{ gap: 24 }}>
+        <View style={{ gap: space.section }}>
           {STATUS[c.status] ? <T muted>{STATUS[c.status]}</T> : null}
-          <View><T v="smallStrong" muted>Teacher</T><Row title={c.teacher.name} last /></View>
+          <Section rows label="Teacher"><Row title={c.teacher.name} last /></Section>
           {c.attendees.length > 0 && (
-            <View>
-              <T v="smallStrong" muted>Attendees</T>
+            <Section rows label="Attendees">
               {c.attendees.map((a, i) => <Row key={i} title={a.studentId === me.id ? `${a.name} (you)` : a.name} last={i === c.attendees.length - 1} />)}
-            </View>
+            </Section>
           )}
         </View>
       )}</Load>
       {c && (
-        <Sheet open={ask} onClose={() => setAsk(false)} title={`Cancel ${classTitle(c)}?`} detail={AFTER[c.kind ?? 'weekly']}>
-          <Problem text={cancel.error} />
-          <View style={{ gap: 8 }}>
+        <Sheet open={ask} onClose={() => setAsk(false)} title={`Cancel ${classTitle(c)}?`} detail={AFTER[c.kind ?? 'weekly']} footer={<>
+            <Problem text={cancel.error} />
             <Button title="Reschedule instead" onPress={move} />
             <Button look="secondary" title="Cancel class" onPress={() => cancel.run(undefined)} busy={cancel.busy} />
             <Button look="quiet" title="Keep class" onPress={() => setAsk(false)} />
-          </View>
-        </Sheet>
+          </>} />
       )}
     </Screen>
   );

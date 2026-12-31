@@ -245,6 +245,7 @@ func (s *server) routes() {
 
 	// Teachers (admins can also open, move and cancel any class)
 	s.on("GET /day", func(c call) (any, error) { return v.TeacherDay(c.Context(), c.me, c.get("day")) }, te)
+	s.on("GET /days", func(c call) (any, error) { return v.ClassDays(c.Context(), c.me, c.get("month")) }, te)
 	s.on("GET /classes/{id}", func(c call) (any, error) { return v.Class(c.Context(), c.me, c.id()) }, te, ad)
 	s.on("PUT /classes/{id}/attendance", func(c call) (any, error) {
 		in, err := body[[]school.Mark](c)
@@ -278,7 +279,7 @@ func (s *server) routes() {
 		return v.AddTimeOff(c.Context(), c.me, in)
 	}, te)
 	s.on("DELETE /time-off/{id}", func(c call) (any, error) { return nil, v.RemoveTimeOff(c.Context(), c.me, c.id()) }, te)
-	s.on("GET /hours", func(c call) (any, error) { return v.HoursTaught(c.Context(), c.me, c.get("month")) }, te)
+	s.on("GET /taught", func(c call) (any, error) { return v.Taught(c.Context(), c.me, c.get("from"), c.get("to")) }, te)
 
 	// Admins
 	s.on("GET /admin/school", func(c call) (any, error) { return v.SchoolInfo(c.Context(), c.me) }, ad)

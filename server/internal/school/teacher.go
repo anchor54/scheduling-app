@@ -50,6 +50,25 @@ func (s *Service) TeacherDay(ctx context.Context, a User, day string) (d Day, er
 	return
 }
 
+// ClassDays lists the days of a month on which a teacher has a class.
+func (s *Service) ClassDays(ctx context.Context, a User, month string) (days []string, err error) {
+	days = []string{}
+	err = s.in(ctx, a.SchoolID, false, func(e *env) error {
+		from, to, err := e.month(month)
+		if err != nil {
+			return err
+		}
+		cs, err := e.busy(a.ID, from, to)
+		for _, c := range cs {
+			if d := time.Unix(c.startsAt, 0).In(from.Location()).Format(dayFmt); !slices.Contains(days, d) {
+				days = append(days, d)
+			}
+		}
+		return err
+	})
+	return
+}
+
 // classIn loads a class; teachers only reach their own, admins reach the whole school.
 func (e *env) classIn(a User, id int64) (class, User, error) {
 	cs, err := e.classes("c.id = ? AND c.school_id = ?", id, e.school.ID)
@@ -791,10 +810,49 @@ func (e *env) hoursOf(teacherID int64, month string) (h Hours, err error) {
 	return h, nil
 }
 
-func (s *Service) HoursTaught(ctx context.Context, a User, month string) (h Hours, err error) {
-	err = s.in(ctx, a.SchoolID, false, func(e *env) (err error) {
-		h, err = e.hoursOf(a.ID, month)
-		return
+// DayTaught is what a teacher finished on one day. Start and End are the first
+// class's start and the last one's end, in minutes after midnight.
+type DayTaught struct {
+	Day     string `json:"day"`
+	Classes int    `json:"classes"`
+	Minutes int    `json:"minutes"`
+	Start   int    `json:"start"`
+	End     int    `json:"end"`
+}
+
+// Taught lists the days from one date to another, both included, on which a
+// teacher has finished a class. Like hoursOf, it counts only classes that are
+// over and had someone booked.
+func (s *Service) Taught(ctx context.Context, a User, from, to string) (days []DayTaught, err error) {
+	days = []DayTaught{}
+	err = s.in(ctx, a.SchoolID, false, func(e *env) error {
+		first, err := e.parseDay(from)
+		if err != nil {
+			return err
+		}
+		last, err := e.parseDay(to)
+		if err != nil {
+			return err
+		}
+		if n := daysBetween(first, last); n < 0 || n > 62 {
+			return bad("Pick up to two months.")
+		}
+		cs, err := e.busy(a.ID, first, e.at(last, 24*60))
+		for _, c := range cs {
+			if c.endsAt > e.now.Unix() || c.taken == 0 {
+				continue
+			}
+			start, length := e.unix(c.startsAt), int(c.endsAt-c.startsAt)/60
+			day := start.Format(dayFmt)
+			if len(days) == 0 || days[len(days)-1].Day != day {
+				days = append(days, DayTaught{Day: day, Start: minutes(start)})
+			}
+			d := &days[len(days)-1]
+			d.Classes++
+			d.Minutes += length
+			d.End = max(d.End, minutes(start)+length)
+		}
+		return err
 	})
 	return
 }

@@ -5,20 +5,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { shortDay, time } from '@/lib/format';
 import { useAction, useMe, useSession } from '@/lib/session';
-import { color, type } from '@/lib/theme';
+import { color, space, type } from '@/lib/theme';
 import type { ClassView, Me, Notice } from '@/lib/types';
 import { Button, Card, Field, Icon, IconButton, Problem, Sheet, T, type IconName } from '.';
 
 export const useTabOptions = () => {
   const { bottom } = useSafeAreaInsets();
-  return { ...tabOptions, tabBarStyle: { ...tabOptions.tabBarStyle, height: 72 + bottom, paddingTop: 6, paddingBottom: 8 + bottom } };
+  return { ...tabOptions, tabBarStyle: { ...tabOptions.tabBarStyle, height: 72 + bottom, paddingTop: space.s, paddingBottom: space.s + bottom } };
 };
 const tabOptions = {
   headerShown: false,
   tabBarActiveTintColor: color.ink,
   tabBarInactiveTintColor: color.muted,
   tabBarStyle: { backgroundColor: color.surface, borderTopColor: color.line },
-  tabBarLabelStyle: { ...type.small, fontSize: 12, lineHeight: 18 },
+  tabBarLabelStyle: type.caption,
   tabBarLabelPosition: 'below-icon' as const,
 };
 export const tab = (title: string, icon: IconName) => ({
@@ -32,8 +32,8 @@ export function Notices({ items }: { items: Notice[] }) {
   const n = items[0];
   if (!n) return null;
   return (
-    <Card style={{ flexDirection: 'row', paddingRight: 8, paddingVertical: 12, gap: 4 }}>
-      <View style={{ flex: 1, paddingVertical: 8, gap: 4 }}>
+    <Card style={{ flexDirection: 'row', paddingRight: space.s, paddingVertical: space.m, gap: space.xs }}>
+      <View style={{ flex: 1, paddingVertical: space.s, gap: space.xs }}>
         <T v="strong">{n.title}</T>
         <T v="small" muted>{n.body}</T>
       </View>
@@ -43,6 +43,8 @@ export function Notices({ items }: { items: Notice[] }) {
 }
 
 export const classTitle = (c: ClassView) => `${shortDay(c.day)}, ${time(c.start)}`;
+export const KIND = { weekly: '', makeup: ', make-up class', extra: ', extra class', demo: ', demo class' };
+export const classWho = (c: ClassView) => c.attendees.length === 1 ? c.attendees[0].name + KIND[c.attendees[0].kind] : `Group of ${c.attendees.length}`;
 export const classDetail = (c: ClassView) => [c.instrument, c.room, c.length === 60 ? 'one hour' : `${c.length} minutes`].filter(Boolean).join(', ');
 
 export function DetailsForm({ onDone }: { onDone?: () => void }) {
@@ -68,12 +70,19 @@ export function DeleteAccount({ open, onClose, detail }: { open: boolean; onClos
   const { signOut } = useSession();
   const go = useAction(() => api.delete('/me'), signOut);
   return (
-    <Sheet open={open} onClose={onClose} title="Delete your account?" detail={detail}>
-      <Problem text={go.error} />
-      <View style={{ gap: 8 }}>
+    <Sheet open={open} onClose={onClose} title="Delete your account?" detail={detail}
+      footer={<>
+        <Problem text={go.error} />
         <Button title="Keep account" onPress={onClose} />
         <Button look="secondary" title="Delete account" onPress={() => go.run(undefined)} busy={go.busy} />
-      </View>
-    </Sheet>
+      </>} />
+  );
+}
+
+export function SignOut({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { signOut } = useSession();
+  return (
+    <Sheet open={open} onClose={onClose} title="Sign out?" detail="You'll need your email and password to sign in again."
+      footer={<><Button title="Sign out" onPress={signOut} /><Button look="quiet" title="Stay signed in" onPress={onClose} /></>} />
   );
 }

@@ -5,7 +5,7 @@ export default function Layout() {
     <Tabs screenOptions={useTabOptions()}>
       <Tabs.Screen name="index" options={tab('Schedule', 'calendar')} />
       <Tabs.Screen name="availability" options={tab('Availability', 'sliders')} />
-      <Tabs.Screen name="hours" options={tab('Hours', 'clock')} />
+      <Tabs.Screen name="hours" options={tab('Hours', 'chart')} />
       <Tabs.Screen name="account" options={tab('Account', 'person')} />
     </Tabs>
   );

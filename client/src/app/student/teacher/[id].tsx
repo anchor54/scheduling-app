@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { api } from '@/lib/api';
-import { addDays, MONDAY_FIRST, shortDay, time, WEEKDAYS, weekdayOf, weekTime } from '@/lib/format';
+import { addDays, MONDAY_FIRST, money, shortDay, time, WEEKDAYS, weekdayOf, weekTime } from '@/lib/format';
 import { useAction, useMe } from '@/lib/session';
 import type { DayTimes, Home, TeacherCard, Weekly, WeekTime } from '@/lib/types';
 import { Button, Chip, Load, Problem, Screen, Sheet, T } from '@/ui';
@@ -34,8 +34,10 @@ export default function Teacher() {
     ? <><Problem text={single.error} /><Button title={slot?.start !== undefined ? `Book demo, ${shortDay(slot.day)}, ${time(slot.start)}` : 'Pick a time'} disabled={slot?.start === undefined} busy={single.busy} onPress={() => single.run({ day: slot!.day, start: slot!.start! })} /></>
     : <><Problem text={weekly.error} />{week && had && <T v="small" muted>This replaces {weekTime(had)} with {had.teacher.name}.</T>}<Button title={week ? `Book ${weekTime(week)}` : 'Pick a time'} disabled={!week} busy={weekly.busy} onPress={() => weekly.run(week!)} /></>;
 
+  // The fee is charged for every month with a weekly class, so say so before anyone books.
+  const fee = !demo && me.school.monthlyFee > 0 ? `\n${money(me.school.monthlyFee, me.school.currency)} a month, paid at the school` : '';
   return (
-    <Screen back title={t?.name} detail={t && `${t.instrument}, ${me.school.classMin === 60 ? 'one-hour' : `${me.school.classMin}-minute`} classes`} footer={t && footer}>
+    <Screen back title={t?.name} detail={t && `${t.instrument}, ${me.school.classMin === 60 ? 'one-hour' : `${me.school.classMin}-minute`} classes${fee}`} footer={t && footer}>
       <Load query={all}>{() => !t ? <T muted>This teacher has left the school.</T> : (
         <View style={{ gap: 24 }}>
           {canDemo && (
@@ -63,9 +65,8 @@ export default function Teacher() {
           }}</Load>}
         </View>
       )}</Load>
-      <Sheet open={!!booked} onClose={() => router.dismissTo('/student')} title="You're booked" detail={week && t ? `${weekTime(week)} with ${t.name}. ${booked}` : ''}>
-        <Button title="Done" onPress={() => { setBooked(''); router.dismissTo('/student'); }} />
-      </Sheet>
+      <Sheet open={!!booked} onClose={() => router.dismissTo('/student')} title="You're booked" detail={week && t ? `${weekTime(week)} with ${t.name}. ${booked}` : ''}
+        footer={<Button title="Done" onPress={() => { setBooked(''); router.dismissTo('/student'); }} />} />
     </Screen>
   );
 }

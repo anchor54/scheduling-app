@@ -460,6 +460,53 @@ func TestDeletingAccounts(t *testing.T) {
 	w.join(false, "aarav", "Guitar") // the email can be used again
 }
 
+func TestClassDays(t *testing.T) {
+	w := setup(t)
+	a := w.join(false, "aarav", "Guitar")
+	w.weekly(a, w.meera, tue, 1020)
+	in := w.home(a).Next.Day
+	days, err := w.s.ClassDays(ctx, w.meera, in[:7])
+	w.ok(err)
+	if len(days) == 0 || days[0] != in {
+		t.Fatalf("got %v, want it to start with %s", days, in)
+	}
+	for _, d := range days {
+		w.classOn(w.meera, d, 1020)
+	}
+	if other, err := w.s.ClassDays(ctx, w.anita, in[:7]); err != nil || len(other) != 0 {
+		t.Fatalf("another teacher sees %v, %v", other, err)
+	}
+}
+
+func TestTaught(t *testing.T) {
+	w := setup(t)
+	a, b := w.join(false, "aarav", "Guitar"), w.join(false, "diya", "Guitar")
+	w.weekly(a, w.meera, thu, 960)
+	w.weekly(b, w.meera, thu, 1080)
+	taught := func(u User) []DayTaught {
+		t.Helper()
+		ds, err := w.s.Taught(ctx, u, "2027-01-11", "2027-01-17")
+		w.ok(err)
+		return ds
+	}
+	w.to("2027-01-14", 16) // the first class has only just started
+	if ds := taught(w.meera); len(ds) != 0 {
+		t.Fatalf("unfinished classes counted: %+v", ds)
+	}
+	w.to("2027-01-14", 18) // one over, one starting
+	if ds := taught(w.meera); len(ds) != 1 || ds[0] != (DayTaught{"2027-01-14", 1, 60, 960, 1020}) {
+		t.Fatalf("%+v", ds)
+	}
+	w.to("2027-01-15", 9)
+	if ds := taught(w.meera); len(ds) != 1 || ds[0] != (DayTaught{"2027-01-14", 2, 120, 960, 1140}) {
+		t.Fatalf("%+v", ds)
+	}
+	if ds := taught(w.anita); len(ds) != 0 {
+		t.Fatalf("another teacher sees %+v", ds)
+	}
+	w.fails(second(w.s.Taught(ctx, w.meera, "2027-01-01", "2027-12-31")), "two months")
+}
+
 func TestDemoSchool(t *testing.T) {
 	w := setup(t)
 	w.s.DB = nil
@@ -472,5 +519,18 @@ func TestDemoSchool(t *testing.T) {
 	w.ok(err)
 	if h := w.home(x.Me.User); len(h.Credits) != 2 || h.Credits[1].UseBy != "" || h.Next == nil {
 		t.Fatalf("%+v", h)
+	}
+	// A year of classes, added only once.
+	count := func() (n int) {
+		w.ok(d.Tx(ctx, 0, func(q *db.Q) (err error) { n, err = q.Int("SELECT COUNT(*) FROM classes"); return }))
+		return
+	}
+	before := count()
+	if before < 400 {
+		t.Fatalf("only %d classes", before)
+	}
+	w.ok(w.s.SeedDemo(ctx))
+	if after := count(); after != before {
+		t.Fatalf("seeding again went from %d to %d classes", before, after)
 	}
 }

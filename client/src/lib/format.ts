@@ -17,6 +17,11 @@ export const mondayOf = (day: string) => addDays(day, -((weekdayOf(day) + 6) % 7
 
 /** Tue 19 Jan */
 export const shortDay = (day: string) => `${WEEKDAYS[weekdayOf(day)].slice(0, 3)} ${dateOf(day)} ${MONTHS[+day.slice(5, 7) - 1].slice(0, 3)}`;
+/** 21 to 27 Dec, or 28 Dec to 3 Jan */
+export const dayRange = (a: string, b: string) => {
+  const [x, y] = [a, b].map((d) => shortDay(d).slice(4));
+  return a === b ? x : `${monthOf(a) === monthOf(b) ? dateOf(a) : x} to ${y}`;
+};
 /** Tuesday 19 January */
 export const longDay = (day: string) => `${WEEKDAYS[weekdayOf(day)]} ${dateOf(day)} ${MONTHS[+day.slice(5, 7) - 1]}`;
 /** 19 January */
@@ -26,7 +31,13 @@ export const monthName = (month: string, today: string) => MONTHS[+month.slice(5
 
 /** 5:00 pm */
 export const time = (min: number) => `${((Math.floor(min / 60) + 11) % 12) + 1}:${String(min % 60).padStart(2, '0')} ${min % 1440 < 720 ? 'am' : 'pm'}`;
-const brief = (min: number) => time(min).replace(':00', '');
+/** 5 pm, or 5:30 pm */
+export const brief = (min: number) => time(min).replace(':00', '');
+/** Minutes after midnight right now, where the school is. */
+export const minutesNow = (timeZone: string) => {
+  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':');
+  return +h * 60 + +m;
+};
 /** 3 to 8 pm, or 10 am to 1 pm */
 export const span = (a: number, b: number) => {
   const [x, y] = [brief(a), brief(b)];
@@ -40,7 +51,7 @@ export const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice
 export const first = (name: string) => name.split(' ')[0];
 export const duration = (minutes: number) => {
   const h = Math.floor(minutes / 60), m = minutes % 60;
-  return m ? `${h} h ${m} min` : count(h, 'hour');
+  return !m ? count(h, 'hour') : h ? `${h} h ${m} min` : `${m} min`;
 };
 export const money = (minor: number, currency: string) =>
   new Intl.NumberFormat(undefined, { style: 'currency', currency, minimumFractionDigits: minor % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(minor / 100);

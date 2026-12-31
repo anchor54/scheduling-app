@@ -3,9 +3,10 @@ import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
-import { useAction, useMe, useSession } from '@/lib/session';
-import { color, radius } from '@/lib/theme';
-import { Button, Field, IconButton, Problem, Sheet, T } from '.';
+import { useAction, useMe } from '@/lib/session';
+import { color, control, radius, space } from '@/lib/theme';
+import { Button, Field, IconButton, Problem, s, Sheet, T, useRefresh } from '.';
+import { SignOut } from './shared';
 
 export const useWide = () => useWindowDimensions().width >= 900;
 
@@ -15,14 +16,16 @@ const LINKS = [['Schedule', '/admin'], ['Students', '/admin/students'], ['Teache
 export function AdminFrame({ children }: { children: ReactNode }) {
   const wide = useWide();
   const me = useMe();
-  const { signOut } = useSession();
+  const [leaving, setLeaving] = useState(false);
+  const signOut = () => setLeaving(true);
+  const goodbye = <SignOut open={leaving} onClose={() => setLeaving(false)} />;
   const path = usePathname();
   const inset = useSafeAreaInsets();
   const links = LINKS.map(([title, href]) => {
     const on = href === '/admin' ? path === href : path.startsWith(href);
     return (
       <Pressable key={href} accessibilityRole="link" accessibilityState={{ selected: on }} onPress={() => router.navigate(href)}
-        style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.control, backgroundColor: on ? color.tint : undefined }}>
+        style={{ minHeight: control, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.control, backgroundColor: on ? color.tint : undefined }}>
         <T v={on ? 'strong' : 'body'}>{title}</T>
       </Pressable>
     );
@@ -34,9 +37,10 @@ export function AdminFrame({ children }: { children: ReactNode }) {
           <T v="heading" style={{ paddingHorizontal: 12, paddingBottom: 24 }}>{me.school.name}</T>
           {links}
           <View style={{ flex: 1 }} />
-          <Pressable accessibilityRole="button" onPress={signOut} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><T muted>Sign out</T></Pressable>
+          <Pressable accessibilityRole="button" onPress={signOut} style={{ minHeight: control, justifyContent: 'center', paddingHorizontal: 12 }}><T muted>Sign out</T></Pressable>
         </View>
         <View style={{ flex: 1 }}>{children}</View>
+        {goodbye}
       </View>
     );
   }
@@ -45,20 +49,26 @@ export function AdminFrame({ children }: { children: ReactNode }) {
       <View style={{ flexDirection: 'row', gap: 4, padding: 8, backgroundColor: color.surface, borderBottomWidth: 1, borderBottomColor: color.line, alignItems: 'center' }}>
         {links}
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityRole="button" onPress={signOut} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}><T v="small" muted>Sign out</T></Pressable>
+        <Pressable accessibilityRole="button" onPress={signOut} style={{ minHeight: control, justifyContent: 'center', paddingHorizontal: 8 }}><T v="small" muted>Sign out</T></Pressable>
       </View>
       <View style={{ flex: 1 }}>{children}</View>
+      {goodbye}
     </View>
   );
 }
 
-export function Page({ title, back, actions, children }: { title: string; back?: () => void; actions?: ReactNode; children: ReactNode }) {
+export function Page({ title, detail, back, actions, children }: { title: string; detail?: string; back?: () => void; actions?: ReactNode; children: ReactNode }) {
   const wide = useWide();
+  const refresher = useRefresh();
+  const { bottom } = useSafeAreaInsets();
   return (
-    <ScrollView contentContainerStyle={{ padding: wide ? 32 : 20, paddingTop: 24, gap: 24 }}>
+    <ScrollView refreshControl={refresher} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: wide ? space.section : space.card, paddingTop: space.xl, paddingBottom: space.section + bottom, gap: space.xl }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, minHeight: 48 }}>
-        {back && <View style={{ marginLeft: -10 }}><IconButton name="back" label="Back" onPress={back} /></View>}
-        <T v="title" style={{ flexGrow: 1 }}>{title}</T>
+        {back && <View style={s.edgeIcon}><IconButton name="back" label="Back" onPress={back} /></View>}
+        <View style={{ flexGrow: 1, gap: space.xs }}>
+          <T v="title">{title}</T>
+          {detail ? <T muted>{detail}</T> : null}
+        </View>
         {actions}
       </View>
       {children}
@@ -68,10 +78,9 @@ export function Page({ title, back, actions, children }: { title: string; back?:
 
 export function InviteSheet({ role, code, open, onClose }: { role: 'student' | 'teacher'; code?: string; open: boolean; onClose: () => void }) {
   return (
-    <Sheet open={open} onClose={onClose} title={`Add a ${role}`} detail={`Give them this code. They choose “Join with a school code” in the app and set up their own account.`}>
-      <View style={{ backgroundColor: color.surface, borderWidth: 1, borderColor: color.line, borderRadius: radius.card, padding: 24 }}><T v="title" center style={{ letterSpacing: 4 }}>{code ?? ''}</T></View>
+    <Sheet open={open} onClose={onClose} title={`Add a ${role}`} detail={`Give them this code. They choose “Join with a school code” in the app and set up their own account.`} footer={<Button title="Done" onPress={onClose} />}>
+      <View style={{ backgroundColor: color.surface, borderWidth: 1, borderColor: color.line, borderRadius: radius.card, padding: space.card }}><T v="title" center style={{ letterSpacing: 4 }}>{code ?? ''}</T></View>
       {role === 'teacher' && <T v="small" muted>Only share this one with teachers. It lets anyone join as a teacher.</T>}
-      <Button title="Done" onPress={onClose} />
     </Sheet>
   );
 }
@@ -86,15 +95,13 @@ export function EditPerson({ person, role, onClose }: { person: Person; role: 's
     return api.patch(`/admin/${role}s/${person.id}`, teacher ? { ...rest, room, capacity: parseInt(capacity, 10) || 0 } : rest);
   }, onClose);
   return (
-    <Sheet open onClose={onClose} title="Edit details">
+    <Sheet open onClose={onClose} title="Edit details" footer={<><Problem text={go.error} /><Button title="Save changes" busy={go.busy} onPress={() => go.run(undefined)} /></>}>
       <Field label="Name" value={f.name} onChangeText={set('name')} />
       <Field label={teacher ? 'Teaches' : 'Instrument'} value={f.instrument} onChangeText={set('instrument')} />
       <Field label="Phone" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
       <Field label="Email" value={f.email} onChangeText={set('email')} autoCapitalize="none" keyboardType="email-address" />
       {teacher && <Field label="Room" value={f.room} onChangeText={set('room')} />}
       {teacher && <Field label="Students in one class" value={f.capacity} onChangeText={set('capacity')} keyboardType="number-pad" inputMode="numeric" />}
-      <Problem text={go.error} />
-      <Button title="Save changes" busy={go.busy} onPress={() => go.run(undefined)} />
     </Sheet>
   );
 }

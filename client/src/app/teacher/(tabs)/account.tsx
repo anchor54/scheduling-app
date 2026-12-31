@@ -1,20 +1,22 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useSession } from '@/lib/session';
-import { Button, Screen } from '@/ui';
-import { DeleteAccount, DetailsForm } from '@/ui/shared';
+import { useMe } from '@/lib/session';
+import { space } from '@/lib/theme';
+import { Row, Screen } from '@/ui';
+import { DeleteAccount, DetailsForm, SignOut } from '@/ui/shared';
 
 export default function Account() {
-  const { signOut } = useSession();
-  const [ask, setAsk] = useState(false);
+  const me = useMe();
+  const [ask, setAsk] = useState<'signout' | 'delete' | null>(null);
   return (
-    <Screen title="Your details">
+    <Screen title={me.name} detail="Account">
       <DetailsForm />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8 }}>
-        <Button look="quiet" title="Sign out" onPress={signOut} style={{ paddingHorizontal: 0 }} />
-        <Button look="quiet" title="Delete account" onPress={() => setAsk(true)} style={{ paddingHorizontal: 0 }} />
+      <View style={{ paddingTop: space.l }}>
+        <Row title="Sign out" onPress={() => setAsk('signout')} />
+        <Row title="Delete account" onPress={() => setAsk('delete')} last />
       </View>
-      <DeleteAccount open={ask} onClose={() => setAsk(false)} detail="The school keeps your past classes, without your name. This can't be undone." />
+      <SignOut open={ask === 'signout'} onClose={() => setAsk(null)} />
+      <DeleteAccount open={ask === 'delete'} onClose={() => setAsk(null)} detail="The school keeps your past classes, without your name. This can't be undone." />
     </Screen>
   );
 }

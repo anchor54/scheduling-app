@@ -1,14 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api } from '@/lib/api';
 import { setPending, takeSaved, type Draft } from '@/lib/draft';
-import { count, hoursSummary, MONDAY_FIRST, plainDay, shortDay, span, time, WEEKDAYS } from '@/lib/format';
+import { count, MONDAY_FIRST, plainDay, shortDay, span, time, WEEKDAYS } from '@/lib/format';
 import { useAction, useMe } from '@/lib/session';
-import { color, radius } from '@/lib/theme';
+import { color, control, radius, space } from '@/lib/theme';
 import type { Availability, Range, SavedHours } from '@/lib/types';
-import { Button, Chip, IconButton, Load, Option, Problem, Row, Screen, Sheet, T } from '@/ui';
+import { Button, Chip, IconButton, Load, Option, Problem, Row, Screen, Section, Sheet, T } from '@/ui';
 import { Calendar, halfHours, Times } from '@/ui/dates';
 
 const repeats = (d: Draft) => `Every ${d.repeatWeeks === 2 ? 'two weeks' : 'week'}${d.until ? ` until ${shortDay(d.until).slice(4)}` : ''}`;
@@ -17,7 +17,10 @@ const sorted = (h: Range[]) => [...h].sort((a, b) => a.weekday - b.weekday || a.
 
 export default function AvailabilityScreen() {
   const q = useQuery({ queryKey: ['availability'], queryFn: () => api.get<Availability>('/availability') });
-  return q.data ? <Editor saved={q.data} /> : <Screen title="Availability"><Load query={q}>{() => null}</Load></Screen>;
+  return q.data ? <Editor saved={q.data} /> : <Waiting query={q} />;
+}
+function Waiting({ query }: { query: UseQueryResult<Availability> }) {
+  return <Screen title={useMe().name} detail="Availability"><Load query={query}>{() => null}</Load></Screen>;
 }
 
 function Editor({ saved }: { saved: Availability }) {
@@ -57,18 +60,13 @@ function Editor({ saved }: { saved: Availability }) {
     change({ hours: [...d.hours, { weekday, start, end: Math.min(start + Math.max(120, length), 1440) }] });
   };
 
-  const lines = hoursSummary(d.hours);
   return (
-    <Screen footer={dirty ? <><Problem text={save.error} /><Button title="Save" busy={save.busy} onPress={() => save.run(undefined)} /></>
-      : message ? <View accessibilityLiveRegion="polite" style={{ backgroundColor: color.primary, borderRadius: radius.control, padding: 14 }}><T v="small" on>{message}</T></View> : undefined}>
-      <View style={{ gap: 20 }}>
-        <View>
-          {lines.length === 0 && <><T v="title">No hours yet</T><T muted>Tap the days you teach.</T></>}
-          {lines.length > 0 && lines.length <= 3 && lines.map((x) => <T key={x} v="title">{x}</T>)}
-          {lines.length > 3 && <T v="title">{count(new Set(d.hours.map((h) => h.weekday)).size, 'day')} a week</T>}
-        </View>
+    <Screen refresh title={me.name} detail="Availability" footer={dirty ? <><Problem text={save.error} /><Button title="Save" busy={save.busy} onPress={() => save.run(undefined)} /><Button look="quiet" title="Discard changes" disabled={save.busy} onPress={() => { save.reset(); setEdit(null); setOpenDay(null); }} /></>
+      : message ? <View accessibilityLiveRegion="polite" style={{ backgroundColor: color.primary, borderRadius: radius.control, padding: space.l }}><T v="small" on>{message}</T></View> : undefined}>
+      <View style={{ gap: space.xl }}>
+        {!d.hours.length && <T>No hours yet. Tap the days you teach.</T>}
         <View style={{ flexDirection: 'row', gap: 4 }}>
-          {MONDAY_FIRST.map((w) => <Chip key={w} label={WEEKDAYS[w][0]} name={WEEKDAYS[w]} on={d.hours.some((h) => h.weekday === w)} onPress={() => toggle(w)} style={{ flex: 1, paddingHorizontal: 0, minHeight: 48 }} />)}
+          {MONDAY_FIRST.map((w) => <Chip key={w} label={WEEKDAYS[w][0]} name={WEEKDAYS[w]} on={d.hours.some((h) => h.weekday === w)} onPress={() => toggle(w)} style={{ flex: 1, paddingHorizontal: 0 }} />)}
         </View>
         <View style={{ gap: 8 }}>
           {MONDAY_FIRST.map((w) => {
@@ -77,7 +75,7 @@ function Editor({ saved }: { saved: Availability }) {
             const open = openDay === w;
             return (
               <View key={w} style={{ borderRadius: radius.card, borderWidth: 1, paddingHorizontal: 16, borderColor: open ? color.primary : color.line, backgroundColor: open ? color.tint : color.surface }}>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpenDay(open ? null : w)} style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 }}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpenDay(open ? null : w)} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 }}>
                   <T v="strong">{WEEKDAYS[w]}</T>
                   {!open && <View style={{ alignItems: 'flex-end' }}>{hs.map((h) => <T key={h.start}>{span(h.start, h.end)}</T>)}</View>}
                 </Pressable>
@@ -91,7 +89,7 @@ function Editor({ saved }: { saved: Availability }) {
                         <IconButton name="close" label={`Remove ${span(h.start, h.end)}`} onPress={() => { replace(h, null); if (hs.length === 1) setOpenDay(null); }} />
                       </View>
                     ))}
-                    <Pressable accessibilityRole="button" onPress={() => more(w)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><T v="smallStrong">Add more hours</T></Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => more(w)} style={{ minHeight: control, justifyContent: 'center', alignSelf: 'flex-start' }}><T v="smallStrong">Add more hours</T></Pressable>
                   </View>
                 )}
               </View>
@@ -114,20 +112,17 @@ function Editor({ saved }: { saved: Availability }) {
             }} />
         </Sheet>
       )}
-      <Sheet open={sheet === 'repeats'} onClose={() => setSheet(null)} title={repeats(d)}>
-        <View style={{ gap: 8 }}>
-          <T v="smallStrong" muted>Repeats</T>
+      <Sheet open={sheet === 'repeats'} onClose={() => setSheet(null)} title={repeats(d)} footer={<Button title="Done" onPress={() => setSheet(null)} />}>
+        <Section label="Repeats"><View style={{ gap: space.s }}>
           <Option title="Every week" on={d.repeatWeeks !== 2} onPress={() => change({ repeatWeeks: 1 })} />
           <Option title="Every two weeks" on={d.repeatWeeks === 2} onPress={() => change({ repeatWeeks: 2 })} />
-        </View>
-        <View style={{ gap: 8 }}>
-          <T v="smallStrong" muted>Ends</T>
+        </View></Section>
+        <Section label="Ends"><View style={{ gap: space.s }}>
           <Option title="Never" on={!d.until} onPress={() => change({ until: '' })} />
           <Option title={d.until ? `On ${plainDay(d.until)}` : 'On a date'} on={!!d.until} onPress={() => { if (!d.until) change({ until: `${+me.today.slice(0, 4) + (me.today.slice(5) > '06-30' ? 1 : 0)}-06-30` }); }}>
             <Calendar key={d.until ? 'on' : 'off'} day={d.until} from={me.today} onPick={(until) => change({ until })} />
           </Option>
-        </View>
-        <Button title="Done" onPress={() => setSheet(null)} />
+        </View></Section>
       </Sheet>
       {sheet === 'off' && <TimeOffSheet saved={saved} onClose={() => setSheet(null)} onDone={(m) => { setSheet(null); setMessage(m); }} />}
     </Screen>
@@ -135,7 +130,7 @@ function Editor({ saved }: { saved: Availability }) {
 }
 
 const TimeBox = ({ min, label, onPress }: { min: number; label: string; onPress: () => void }) => (
-  <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${time(min)}`} onPress={onPress} style={{ flex: 1, height: 48, borderRadius: radius.control, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' }}>
+  <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${time(min)}`} onPress={onPress} style={{ flex: 1, minHeight: control, borderRadius: radius.control, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' }}>
     <T v="strong">{time(min)}</T>
   </Pressable>
 );
@@ -152,7 +147,12 @@ function TimeOffSheet({ saved, onClose, onDone }: { saved: Availability; onClose
   const remove = useAction((id: number) => api.delete(`/time-off/${id}`));
   const n = check.data?.classes ?? 0;
   return (
-    <Sheet open onClose={onClose} title="Time off">
+    <Sheet open onClose={onClose} title="Time off" footer={<>
+      <Problem text={add.error || remove.error || check.error?.message} />
+      {day
+        ? <Button title={n > 0 ? `Take ${shortDay(day)} off and cancel ${count(n, 'class', 'classes')}` : `Take ${shortDay(day)} off`} disabled={!check.data} busy={add.busy} onPress={() => add.run(undefined)} />
+        : <Button title="Done" onPress={onClose} />}
+    </>}>
       {saved.timeOff.length > 0 && (
         <View style={{ gap: 8 }}>
           <T v="smallStrong" muted>Booked</T>
@@ -186,10 +186,6 @@ function TimeOffSheet({ saved, onClose, onDone }: { saved: Availability; onClose
         }} />}
         {!!day && n > 0 && <T v="small">You have {count(n, 'class', 'classes')} booked then. Each student will get a make-up credit to book another time.</T>}
       </View>
-      <Problem text={add.error || remove.error || check.error?.message} />
-      {day
-        ? <Button title={n > 0 ? `Take ${shortDay(day)} off and cancel ${count(n, 'class', 'classes')}` : `Take ${shortDay(day)} off`} disabled={!check.data} busy={add.busy} onPress={() => add.run(undefined)} />
-        : <Button title="Done" onPress={onClose} />}
     </Sheet>
   );
 }

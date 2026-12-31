@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { api } from '@/lib/api';
 import { getPending, setSaved } from '@/lib/draft';
-import { count, list, longDay, shortDay, time, WEEKDAYS, weekTime } from '@/lib/format';
+import { count, list, shortDay, time, WEEKDAYS, weekTime } from '@/lib/format';
 import { useAction } from '@/lib/session';
 import type { Affected, SavedHours } from '@/lib/types';
 import { Button, Card, Chip, goBack, Problem, Screen, Sheet, T } from '@/ui';
@@ -41,10 +41,10 @@ export default function Booked() {
           const c = choice[x.key];
           const options = (x.weekOptions?.length ?? 0) + (x.dayOptions?.length ?? 0);
           const status = !c ? (options ? '' : 'You have no free time that fits everyone.')
-            : c.cancel ? (x.credits ? `${count(x.credits, 'make-up credit')} given` : x.weekly ? 'No paid classes left this month, so no credits' : 'Demo classes give no credits')
+            : c.cancel ? (x.credits ? `${count(x.credits, 'make-up credit')} will be given` : x.weekly ? 'No paid classes left this month, so no credits' : 'Demo classes give no credits')
             : `Moves to ${c.day ? `${shortDay(c.day)}, ${time(c.start!)}` : weekTime({ weekday: c.weekday!, start: c.start! })}`;
           return (
-            <Card key={x.key} style={{ padding: 16, gap: 12 }}>
+            <Card key={x.key} style={{ gap: 12 }}>
               <View>
                 <T v="strong">{when(x)}</T>
                 <T v="small" muted>{who(x)}{x.weekly ? ', every week' : ''}</T>
@@ -68,7 +68,7 @@ function MoveSheet({ x, now, onClose, onPick }: { x: Affected; now?: Decision; o
   const [day, setDay] = useState(now?.day ?? x.dayOptions?.[0]?.day ?? '');
   const weekdays = [...new Set(x.weekOptions?.map((o) => o.weekday))];
   return (
-    <Sheet open onClose={onClose} title={`Move ${who(x)}`} detail={`From ${when(x)}`}>
+    <Sheet open onClose={onClose} title={`Move ${who(x)}`} detail={`From ${when(x)}`} footer={<Button title="Done" disabled={!d} onPress={() => onPick(d!)} />}>
       {x.weekly ? weekdays.map((w) => (
         <View key={w} style={{ gap: 12 }}>
           <T v="strong">{WEEKDAYS[w]}s</T>
@@ -77,11 +77,9 @@ function MoveSheet({ x, now, onClose, onPick }: { x: Affected; now?: Decision; o
       )) : (
         <View style={{ gap: 12 }}>
           <DayStrip days={(x.dayOptions ?? []).map((o) => ({ day: o.day, free: true }))} day={day} onPick={setDay} />
-          <T v="strong">{day && longDay(day)}</T>
           <Times starts={x.dayOptions?.find((o) => o.day === day)?.starts ?? []} value={d?.day === day ? d.start : undefined} onPick={(start) => setD({ key: x.key, cancel: false, day, start })} />
         </View>
       )}
-      <Button title="Done" disabled={!d} onPress={() => onPick(d!)} />
     </Sheet>
   );
 }
