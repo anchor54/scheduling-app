@@ -1,3 +1,5 @@
+> **This branch adds Fermata**, a new version in Expo and Go. Start with [FERMATA.md](FERMATA.md). Everything below is about the earlier Flutter version.
+
 # Studio — music class scheduler
 
 One app for a single music studio: **students** book and change one-to-one classes within a monthly allowance, **teachers** publish their time and run their day, and the **admin** approves anything that changes a student's standing. Built from the *Music Class Scheduler — Design Doc* (Studio dark theme).
